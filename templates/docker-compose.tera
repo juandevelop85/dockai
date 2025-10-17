@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+{% for port in ports %}
+      - "{{ port }}:{{ port }}"
+{% endfor %}
+    volumes:
+      - .:/app
+{% if framework == "rails" or framework == "django" %}
+    depends_on:
+      - db
+{% endif %}
+{% if framework == "rails" %}
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/app_development
+{% elif framework == "django" %}
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/app
+{% endif %}
+
+{% if database == "postgresql" %}
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app{% if framework == "rails" %}_development{% endif %}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+{% endif %}
+
+volumes:
+  postgres_data:

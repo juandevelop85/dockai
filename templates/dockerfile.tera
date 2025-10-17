@@ -1,0 +1,43 @@
+FROM {{ base_image }}
+
+WORKDIR /app
+
+# Instalar dependencias del sistema si es necesario
+{% if language == "ruby" %}
+RUN apt-get update && apt-get install -y nodejs npm && rm -rf /var/lib/apt/lists/*
+{% elif language == "python" %}
+RUN apt-get update && apt-get install -y gcc && rm -rf /var/lib/apt/lists/*
+{% endif %}
+
+# Copiar archivos de dependencias primero para aprovechar cache de Docker
+{% if package_manager == "npm" %}
+COPY package*.json ./
+RUN npm install
+{% elif package_manager == "bundler" %}
+COPY Gemfile* ./
+RUN bundle install
+{% elif package_manager == "pip" %}
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
+{% endif %}
+
+# Copiar código fuente
+COPY . .
+
+# Configurar hot reload
+{% if framework == "rails" %}
+EXPOSE 3000
+RUN bundle exec rails db:create
+CMD {{ entry_command }}
+{% elif framework == "django" %}
+EXPOSE 8000
+CMD {{ entry_command }}
+{% elif framework == "express" %}
+EXPOSE 3000
+CMD {{ entry_command }}
+{% elif framework == "nestjs" %}
+EXPOSE 3000
+CMD {{ entry_command }}
+{% else %}
+CMD {{ entry_command }}
+{% endif %}
